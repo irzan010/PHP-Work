@@ -4,38 +4,37 @@ $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $full_name = trim($_POST['full_name']);
-    $email = trim($_POST['email']);
-    $password = $_POST['password'];
+    $email     = trim($_POST['email']);
+    $password  = $_POST['password'];
 
     // File upload handling
+    $allowed_ext = ['jpg', 'jpeg', 'png', 'webp'];
+    $file_name   = $_FILES['profile_pic']['name'];
+    $file_tmp    = $_FILES['profile_pic']['tmp_name'];
+    $file_ext    = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
 
-    $allowed_ext = ['jpg', 'jpeg', 'png','webp'];
-    $file_name = $_FILES['profile_pic']['name'];
-    $file_tmp = $_FILES['profile_pic']['tmp_name'];
-    $file_ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
-
-    if(!in_array($file_ext, $allowed_ext)) {
+    if (!in_array($file_ext, $allowed_ext)) {
         $error = "Only JPG, JPEG, PNG, and WEBP images are allowed.";
     } else {
-        // Generate unique filename so files never overwrite each other 
-        $new_file_name = uniqid("user_",true). "." .$file_ext;
-        $upload_path = "uploads/" . $new_file_name;
+        // Generate unique filename so files never overwrite each other
+        $new_file_name = uniqid("user_", true) . "." . $file_ext;
+        $upload_path   = "uploads/" . $new_file_name;
 
-        //Hash password securely 
+        // Hash password securely
         $hashed_password = password_hash($password, PASSWORD_DEFAULT);
 
-        //Insert into DB using Prepared Statement 
-        $stmt = $conn->prepare("INSERT INTO users (full_name, email, password,profile_pic")VALUES
-        $stmt->blind_param("ssss", $full_name, $email, $hashed_password,$new_file_name);
+        // Insert into DB using Prepared Statement
+        $stmt = $conn->prepare("INSERT INTO users (full_name, email, password, profile_pic) VALUES (?, ?, ?, ?)");
+        $stmt->bind_param("ssss", $full_name, $email, $hashed_password, $new_file_name);
 
-        if ($stmt->execute()){
+        if ($stmt->execute()) {
             move_uploaded_file($file_tmp, $upload_path);
-            header("Location:" login.php?registered=1);
+            header("Location: login.php?registered=1");
             exit();
         } else {
-            $error = "Email already registered or database error".;
+            $error = "Email already registered or database error.";
         }
-         $stmt ->close();
+        $stmt->close();
     }
 }
 ?>
